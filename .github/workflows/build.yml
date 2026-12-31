@@ -62,10 +62,10 @@ jobs:
           fi
 
       - name: Run Kotlin unit tests
-        run: ./gradlew testDebugUnitTest
+        run: bash gradlew testDebugUnitTest
         
       - name: Build the APKs
-        run: ./gradlew assembleRelease --console=plain
+        run: bash gradlew assembleRelease --console=plain
 
       - name: Rename the APKs
         run: |
