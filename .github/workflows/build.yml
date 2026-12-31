@@ -59,7 +59,10 @@ jobs:
               "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEYSTORE_PASSWORD" > keystore.properties
           fi
 
-      - name: Build the APKs
+      - name: Run Kotlin unit tests
+        run: ./gradlew testDebugUnitTest
+        
+        - name: Build the APKs
         run: ./gradlew assembleRelease --console=plain
 
       - name: Rename the APKs
