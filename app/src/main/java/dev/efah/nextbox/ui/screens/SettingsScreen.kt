@@ -102,7 +102,7 @@ fun SettingsScreen(onPerApp: () -> Unit, onOpen: (String) -> Unit) {
     val language by Prefs.language.collectAsState()
     var dialog by remember { mutableStateOf<String?>(null) }
 
-    GlassScreen(header = { TopBar(T("设置")) }) { pad ->
+    GlassScreen(header = { TopBar(T("我的")) }) { pad ->
         Column(
             Modifier
                 .fillMaxSize()
@@ -111,6 +111,9 @@ fun SettingsScreen(onPerApp: () -> Unit, onOpen: (String) -> Unit) {
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             // 3.0: Android always runs as a VPN; the choice of 连接方式 (VPN / proxy only) is gone
+            SetGroup(T("momo AI")) {
+                SetNav(T("AI 助手"), T("规划中"), icon = NbIcons.Bolt, sub = T("智能网络助手，第二阶段开发")) { dialog = "ai" }
+            }
             SetGroup(T("连接")) {
                 SetNav(
                     T("代理范围"),
@@ -169,6 +172,14 @@ fun SettingsScreen(onPerApp: () -> Unit, onOpen: (String) -> Unit) {
         }
     }
 
+    if (dialog == "ai") {
+        NbAlertDialog(
+            onDismissRequest = { dialog = null },
+            title = { Text(T("AI 助手规划中")) },
+            text = { Text(T("momo AI 将在第二阶段开发：读取真实连接状态、诊断故障、提出可确认的优化建议。当前版本不包含 AI 功能。")) },
+            confirmButton = { NbButton(T("知道了"), { dismiss() }) },
+        )
+    }
     when (dialog) {
         // left empty it goes back to the default (the store fills it in)
         "subUa" -> TextDialog(T("订阅 User-Agent"), if (s.subUserAgent == defaultUa) "" else s.subUserAgent, defaultUa, { dialog = null }) { v ->

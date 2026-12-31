@@ -115,15 +115,15 @@ internal object PageSwipe {
 private enum class Tab(val label: String, val icon: ImageVector) {
     Home("首页", NbIcons.Home), // i18n:skip (translated where shown)
     Nodes("节点", NbIcons.Globe), // i18n:skip (translated where shown)
-    Rules("分流", NbIcons.Route), // i18n:skip (translated where shown)
-    Activity("活动", NbIcons.Activity), // i18n:skip (translated where shown)
-    Settings("设置", NbIcons.Settings), // i18n:skip (translated where shown)
+    Network("网络", NbIcons.Route), // i18n:skip (translated where shown)
+    Mine("我的", NbIcons.Settings), // i18n:skip (translated where shown)
 }
 
 private sealed interface Overlay {
     data class Editor(val id: Long, val type: String = "vless") : Overlay
     data object PerApp : Overlay
     data object Rules : Overlay
+    data object Activity : Overlay
     /** The QR scanner; opened from the backup page ([share]) it only takes a NextBox share. */
     data class Scan(val share: Boolean = false) : Overlay
     data class RuleSet(val index: Int) : Overlay
@@ -439,7 +439,7 @@ private fun NextBoxApp(intents: MutableStateFlow<Intent?>) {
                 Repo.unusedNoticeShown()
                 toast(if (list.size == 1) T("规则集「%s」这次没有用上", list[0].name) else T("有 %d 个规则集这次没有用上", list.size), T("去看看")) {
                     closeAll()
-                    tab = Tab.Rules
+                    tab = Tab.Network
                 }
             }
         }
@@ -527,6 +527,7 @@ private fun NextBoxApp(intents: MutableStateFlow<Intent?>) {
                                         onEditSet = { open(Overlay.RuleSet(it)) },
                                         onEditPolicy = { open(Overlay.Policy(it)) },
                                     )
+                                    Overlay.Activity -> ActivityScreen(onShowPath = { host, pkg -> open(Overlay.RouteTest(host, pkg)) })
                                     is Overlay.RuleSet -> RuleSetScreen(ov.index) { close() }
                                     is Overlay.RouteTest -> RouteTestScreen(ov.host, ov.pkg) { close() }
                                     is Overlay.Policy -> PolicyEditorScreen(ov.id) { close() }
@@ -604,15 +605,13 @@ private fun NextBoxApp(intents: MutableStateFlow<Intent?>) {
                                                 onEditPolicy = { open(Overlay.Policy(it)) },
                                                 onEditSubscription = { open(Overlay.Subscription(it)) },
                                             )
-                                            Tab.Rules -> RulesScreen(
-                                                onClose = null,
-                                                onTest = { host -> open(Overlay.RouteTest(host, "")) },
-                                                onPerApp = { open(Overlay.PerApp) },
-                                                onEditSet = { open(Overlay.RuleSet(it)) },
-                                                onEditPolicy = { open(Overlay.Policy(it)) },
+                                            Tab.Network -> dev.efah.nextbox.ui.screens.NetworkScreen(
+                                                onRules = { open(Overlay.Rules) },
+                                                onActivity = { open(Overlay.Activity) },
+                                                onOpenPage = { open(Overlay.Page(it)) },
+                                                onDiagnose = { open(Overlay.RouteTest("", "")) },
                                             )
-                                            Tab.Activity -> ActivityScreen(onShowPath = { host, pkg -> open(Overlay.RouteTest(host, pkg)) })
-                                            Tab.Settings -> SettingsScreen(
+                                            Tab.Mine -> SettingsScreen(
                                                 onPerApp = { open(Overlay.PerApp) },
                                                 onOpen = { open(Overlay.Page(it)) },
                                             )
