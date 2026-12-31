@@ -1,34 +1,32 @@
 <p align="center">
-  <img src="docs/logo.png" width="120" alt="NextBox logo">
+  <img src="docs/logo.png" width="120" alt="momoBox logo">
 </p>
 
-<h1 align="center">NextBox for Android</h1>
+<h1 align="center">momoBox</h1>
 
 <p align="center">
-  基于 sing-box 内核的 Android 代理客户端，规则与 Windows 版通用
+  Your Intelligent Network Companion — 基于 NextBox 上游的 Android 代理客户端（独立分支，非 NextBox 官方原版）
 </p>
 
 <p align="center">
-  <a href="https://github.com/Efah-Dev/NextBox-Android/releases/latest"><img src="https://img.shields.io/github/v/release/Efah-Dev/NextBox-Android?label=Release&color=f472b6" alt="Release"></a>
-  <a href="https://github.com/Efah-Dev/NextBox-Android/releases"><img src="https://img.shields.io/github/downloads/Efah-Dev/NextBox-Android/total?label=Downloads&color=8b8cf8" alt="Downloads"></a>
+  <a href="https://github.com/momo4898723/momoBox/releases"><img src="https://img.shields.io/badge/Release-momoBox-D4A24E" alt="Release"></a>
   <img src="https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white" alt="Platform">
   <img src="https://img.shields.io/badge/NextBox--core-sing--box%201.15-5B6678" alt="NextBox-core">
-  <a href="https://t.me/nextboxofficial"><img src="https://img.shields.io/badge/Telegram-nextboxofficial-26A5E4?logo=telegram&logoColor=white" alt="Telegram"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-blue" alt="License"></a>
 </p>
 
 <p align="center">
-  <b>简体中文</b> · <a href="README_EN.md">English</a> · <a href="https://nextbox.efah.dev">官网</a> · <a href="https://t.me/nextboxofficial">Telegram 频道</a> · <a href="https://github.com/Efah-Dev/NextBox-Android/releases/latest">下载</a> · <a href="https://github.com/Efah-Dev/NextBox">Windows 版</a>
+  <b>简体中文</b> · <a href="README_EN.md">English</a> · <a href="https://github.com/momo4898723/momoBox">momoBox 仓库</a> · <a href="UPSTREAM.md">上游来源</a> · <a href="https://github.com/Efah-Dev/NextBox-Android">NextBox 上游</a>
 </p>
 
 <p align="center">
-  <img src="docs/preview.png" alt="NextBox for Android 首页与路由路径">
+  <img src="docs/preview.png" alt="momoBox 首页与路由路径">
 </p>
 
-NextBox for Android 和 [NextBox for Windows](https://github.com/Efah-Dev/NextBox) 用的是同一套规则和配置生成代码，
+momoBox 是 [NextBox for Android](https://github.com/Efah-Dev/NextBox-Android) v3.0.7 的独立分支（GPL-3.0，见 [UPSTREAM.md](UPSTREAM.md)），与上游共用同一套规则和配置生成代码，
 同样的规则在手机和电脑上分流结果一致，加密备份可以两边互相导入，也可以在局域网里直接分享。
 
-> NextBox 是独立项目，与 SagerNet / sing-box 以及 MatsuriDayo / nekoray 没有隶属或背书关系。
+> momoBox 不是 NextBox 官方原版，与 Efah-Dev、SagerNet / sing-box 以及 MatsuriDayo / nekoray 没有隶属或背书关系。下载与问题反馈请到本仓库，不要到上游。
 
 ## 功能
 
@@ -75,21 +73,20 @@ NextBox for Android 和 [NextBox for Windows](https://github.com/Efah-Dev/NextBo
 
 **其他**
 
-- 应用内更新
 - 浅色 / 深色主题、自定义主题色、双色主题、背景图片、玻璃效果
 - 简体中文、繁體中文、English
 
-所有功能的详细说明和常见问题见 [功能与常见问题](FEATURES.md)，每个版本的更新内容见 [Releases](https://github.com/Efah-Dev/NextBox-Android/releases)。
+所有功能的详细说明和常见问题见 [功能与常见问题](FEATURES.md)，每个版本的更新内容见 [Releases](https://github.com/momo4898723/momoBox/releases)。
 
 ## 下载安装
 
-在 [Releases](https://github.com/Efah-Dev/NextBox-Android/releases/latest) 下载对应架构的安装包，一般手机选 `arm64-v8a`：
+在 [Releases](https://github.com/momo4898723/momoBox/releases) 下载对应架构的安装包，一般手机选 `arm64-v8a`：
 
 | 文件 | 适用 |
 |---|---|
-| `NextBox-<版本>-arm64-v8a.apk` | 绝大多数手机 |
-| `NextBox-<版本>-armeabi-v7a.apk` | 较老的 32 位手机 |
-| `NextBox-<版本>-x86_64.apk` | 模拟器、x86 平板 |
+| `momoBox-<版本>-arm64-v8a.apk` | 绝大多数手机 |
+| `momoBox-<版本>-armeabi-v7a.apk` | 较老的 32 位手机 |
+| `momoBox-<版本>-x86_64.apk` | 模拟器、x86 平板 |
 
 需要 Android 10 及以上。可以直接覆盖安装旧版本，节点和设置都会保留。
 
@@ -104,16 +101,15 @@ NextBox for Android 和 [NextBox for Windows](https://github.com/Efah-Dev/NextBo
 
 ## 交流
 
-- Telegram 频道：[t.me/nextboxofficial](https://t.me/nextboxofficial)，发布新版本和使用说明
-- 遇到问题或有建议，请提 [Issue](https://github.com/Efah-Dev/NextBox-Android/issues)
+- 遇到问题或有建议，请提 [Issue](https://github.com/momo4898723/momoBox/issues)
 
 ## 从源码编译
 
 需要 Go 1.25+、Android SDK（Platform 36+）、Android NDK（r28+）、JDK 17+（用 Android Studio 自带的即可）。
 
 ```bash
-git clone https://github.com/Efah-Dev/NextBox-Android.git
-cd NextBox-Android
+git clone https://github.com/momo4898723/momoBox.git
+cd momoBox
 go install github.com/sagernet/gomobile/cmd/gomobile@v0.1.12
 go install github.com/sagernet/gomobile/cmd/gobind@v0.1.12
 powershell -ExecutionPolicy Bypass -File core/build-core.ps1        # 内核库 app/libs/libbox.aar

@@ -1,28 +1,26 @@
 <p align="center">
-  <img src="docs/logo.png" width="120" alt="NextBox logo">
+  <img src="docs/logo.png" width="120" alt="momoBox logo">
 </p>
 
-<h1 align="center">NextBox for Android</h1>
+<h1 align="center">momoBox</h1>
 
 <p align="center">
-  An Android proxy client built on sing-box, sharing its rules with the Windows app
+  Your Intelligent Network Companion — an independent Android fork of NextBox (not the official NextBox app)
 </p>
 
 <p align="center">
-  <a href="https://github.com/Efah-Dev/NextBox-Android/releases/latest"><img src="https://img.shields.io/github/v/release/Efah-Dev/NextBox-Android?label=Release&color=f472b6" alt="Release"></a>
-  <a href="https://github.com/Efah-Dev/NextBox-Android/releases"><img src="https://img.shields.io/github/downloads/Efah-Dev/NextBox-Android/total?label=Downloads&color=8b8cf8" alt="Downloads"></a>
+  <a href="https://github.com/momo4898723/momoBox/releases"><img src="https://img.shields.io/badge/Release-momoBox-D4A24E" alt="Release"></a>
   <img src="https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white" alt="Platform">
   <img src="https://img.shields.io/badge/NextBox--core-sing--box%201.15-5B6678" alt="NextBox-core">
-  <a href="https://t.me/nextboxofficial"><img src="https://img.shields.io/badge/Telegram-nextboxofficial-26A5E4?logo=telegram&logoColor=white" alt="Telegram"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-blue" alt="License"></a>
 </p>
 
 <p align="center">
-  <a href="README.md">简体中文</a> · <b>English</b> · <a href="https://nextbox.efah.dev">Website</a> · <a href="https://t.me/nextboxofficial">Telegram channel</a> · <a href="https://github.com/Efah-Dev/NextBox-Android/releases/latest">Download</a> · <a href="https://github.com/Efah-Dev/NextBox">Windows</a>
+  <a href="README.md">简体中文</a> · <b>English</b> · <a href="https://github.com/momo4898723/momoBox">momoBox repo</a> · <a href="UPSTREAM.md">Upstream</a> · <a href="https://github.com/Efah-Dev/NextBox-Android">NextBox upstream</a>
 </p>
 
 <p align="center">
-  <img src="docs/preview-en.png" alt="NextBox for Android home page and route path">
+  <img src="docs/preview-en.png" alt="momoBox home page and route path">
 </p>
 
 NextBox for Android shares its rules and config code with [NextBox for Windows](https://github.com/Efah-Dev/NextBox):
@@ -79,11 +77,11 @@ the same rules route the same way on your phone and your PC, encrypted backups m
 - Light and dark themes, your own accent color, two-color themes, a background picture, the glass effect
 - Simplified Chinese, Traditional Chinese, English
 
-Every feature in detail, and an FAQ, are in [Features and FAQ](FEATURES_EN.md); what changed in each version is in [Releases](https://github.com/Efah-Dev/NextBox-Android/releases).
+Every feature in detail, and an FAQ, are in [Features and FAQ](FEATURES_EN.md); what changed in each version is in [Releases](https://github.com/momo4898723/momoBox/releases).
 
 ## Download
 
-Get the APK for your CPU from [Releases](https://github.com/Efah-Dev/NextBox-Android/releases/latest); most phones need `arm64-v8a`:
+Get the APK for your CPU from [Releases](https://github.com/momo4898723/momoBox/releases); most phones need `arm64-v8a`:
 
 | File | For |
 |---|---|
@@ -104,16 +102,15 @@ Already using NextBox on Windows? Choose *Receive from computer* in *Settings �
 
 ## Community
 
-- Telegram channel: [t.me/nextboxofficial](https://t.me/nextboxofficial), for new releases and how-tos
-- Problems and ideas go to [Issues](https://github.com/Efah-Dev/NextBox-Android/issues)
+- Problems and ideas go to [Issues](https://github.com/momo4898723/momoBox/issues)
 
 ## Building from source
 
 You need Go 1.25+, the Android SDK (platform 36+), the Android NDK (r28+) and JDK 17+ (the one in Android Studio is fine).
 
 ```bash
-git clone https://github.com/Efah-Dev/NextBox-Android.git
-cd NextBox-Android
+git clone https://github.com/momo4898723/momoBox.git
+cd momoBox
 go install github.com/sagernet/gomobile/cmd/gomobile@v0.1.12
 go install github.com/sagernet/gomobile/cmd/gobind@v0.1.12
 powershell -ExecutionPolicy Bypass -File core/build-core.ps1        # the core library app/libs/libbox.aar

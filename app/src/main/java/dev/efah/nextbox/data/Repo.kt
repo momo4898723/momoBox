@@ -114,23 +114,21 @@ object Repo {
             Prefs.markShown("route_v3")
             refreshNow()
         }
-        // momoBox 1.0.1: the prebuilt core defaults to auto + pink (#F472B6);
-        // a fresh install (or a 1.0.0 install still on that default) is moved
-        // once to forced dark + warm gold / silver-white. A user-picked
-        // non-pink accent is left alone.
-        if (!Prefs.shown("momobox_theme_v1")) {
-            val s = _state.value.settings
-            if (s.accentColor.equals("#F472B6", ignoreCase = true)) {
-                runCatching {
-                    Nbcore.saveSettings(buildJsonObject {
-                        put("theme", "dark"); put("accentColor", "#D4A24E")
-                        put("themeStyle", "duo"); put("accentColor2", "#C0C8D4")
-                    }.toString())
-                }
-                refreshNow()
-            }
-            Prefs.markShown("momobox_theme_v1")
-        }
+        // momoBox theme migration: see ThemeMigration. The marker is only
+        // written after the save succeeds, so a failed first save retries
+        // on the next start instead of being lost.
+        ThemeMigration.run(
+            alreadyDone = Prefs.shown(ThemeMigration.MARKER),
+            accentColor = _state.value.settings.accentColor,
+            save = {
+                Nbcore.saveSettings(buildJsonObject {
+                    put("theme", "dark"); put("accentColor", ThemeMigration.GOLD)
+                    put("themeStyle", "duo"); put("accentColor2", ThemeMigration.SILVER)
+                }.toString())
+            },
+            markDone = { Prefs.markShown(ThemeMigration.MARKER) },
+            refresh = { refreshNow() },
+        )
         // 2.2.1: the test method is a shared setting (backups carry it both ways)
         Prefs.takeLegacyTestMode()?.let { mode ->
             runCatching { Nbcore.saveSettings(buildJsonObject { put("testMode", mode) }.toString()) }
