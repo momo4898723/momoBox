@@ -76,6 +76,7 @@ object SettingsPages {
     const val BACKUP = "backup"
     /** The stall monitor: its switches and the records kept; one record is the page stallPage(id) (StallUi.kt). */
     const val STALL = "stall"
+    const val AI = "ai"
 }
 
 /**
@@ -112,7 +113,7 @@ fun SettingsScreen(onPerApp: () -> Unit, onOpen: (String) -> Unit) {
         ) {
             // 3.0: Android always runs as a VPN; the choice of 连接方式 (VPN / proxy only) is gone
             SetGroup(T("momo AI")) {
-                SetNav(T("AI 助手"), T("规划中"), icon = NbIcons.Bolt, sub = T("智能网络助手，第二阶段开发")) { dialog = "ai" }
+                SetNav(T("AI 助手"), T("BYOK"), icon = NbIcons.Bolt, sub = T("AI 对话与只读网络诊断")) { onOpen(SettingsPages.AI) }
             }
             SetGroup(T("连接")) {
                 SetNav(
@@ -172,14 +173,6 @@ fun SettingsScreen(onPerApp: () -> Unit, onOpen: (String) -> Unit) {
         }
     }
 
-    if (dialog == "ai") {
-        NbAlertDialog(
-            onDismissRequest = { dialog = null },
-            title = { Text(T("AI 助手规划中")) },
-            text = { Text(T("momo AI 将在第二阶段开发：读取真实连接状态、诊断故障、提出可确认的优化建议。当前版本不包含 AI 功能。")) },
-            confirmButton = { NbButton(T("知道了"), { dismiss() }) },
-        )
-    }
     when (dialog) {
         // left empty it goes back to the default (the store fills it in)
         "subUa" -> TextDialog(T("订阅 User-Agent"), if (s.subUserAgent == defaultUa) "" else s.subUserAgent, defaultUa, { dialog = null }) { v ->

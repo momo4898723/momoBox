@@ -27,6 +27,8 @@ class VpnBoxService : VpnService(), Platform {
     override fun onCreate() {
         super.onCreate()
         Nbcore.setSocketProtector(protector)
+        // E1: expose existing protect() to the AI module; VPN core behaviour unchanged
+        dev.efah.nextbox.ai.SocketProtectorRegistry.register { socket -> protect(socket) }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = runner.onStartCommand()
@@ -37,6 +39,7 @@ class VpnBoxService : VpnService(), Platform {
 
     override fun onDestroy() {
         Nbcore.setSocketProtector(null)
+        dev.efah.nextbox.ai.SocketProtectorRegistry.unregister()
         runner.destroy()
         super.onDestroy()
     }

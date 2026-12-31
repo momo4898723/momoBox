@@ -90,6 +90,7 @@ fun SettingsPageScreen(page: String, onScan: () -> Unit = {}, onOpen: (String) -
         SettingsPages.PRIVACY -> T("隐私说明")
         SettingsPages.BACKUP -> T("备份与恢复")
         SettingsPages.STALL -> T("断流监控")
+        SettingsPages.AI -> T("AI 助手")
         else -> if (page.startsWith("stall/")) T("断流记录") else ""
     }
     GlassScreen(header = { TopBar(title, leading = { BarIcon(NbIcons.Back, T("返回"), onClose) }) }) { pad ->
@@ -115,6 +116,7 @@ fun SettingsPageScreen(page: String, onScan: () -> Unit = {}, onOpen: (String) -
                 SettingsPages.PRIVACY -> PrivacyBody()
                 SettingsPages.BACKUP -> BackupPage(onScan)
                 SettingsPages.STALL -> StallSettingsPage(onOpen)
+                SettingsPages.AI -> dev.efah.nextbox.ai.AiPage()
                 else -> if (page.startsWith("stall/")) StallRecordPage(page.removePrefix("stall/"))
             }
         }
