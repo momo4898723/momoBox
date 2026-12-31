@@ -1,4 +1,6 @@
-# NextBox for Android：功能与常见问题
+# momoBox：功能与常见问题
+
+> momoBox 是 NextBox for Android v3.0.7 的独立分支（非官方原版，见 [UPSTREAM.md](UPSTREAM.md)）；以下功能说明继承自上游，品牌与主题已改为 momoBox。
 
 [返回 README](README.md) · [English](FEATURES_EN.md)
 

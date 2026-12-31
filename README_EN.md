@@ -23,10 +23,10 @@
   <img src="docs/preview-en.png" alt="momoBox home page and route path">
 </p>
 
-NextBox for Android shares its rules and config code with [NextBox for Windows](https://github.com/Efah-Dev/NextBox):
+momoBox is an independent fork of [NextBox for Android](https://github.com/Efah-Dev/NextBox-Android) v3.0.7 (GPL-3.0, see [UPSTREAM.md](UPSTREAM.md)). It shares its rules and config code with [NextBox for Windows](https://github.com/Efah-Dev/NextBox):
 the same rules route the same way on your phone and your PC, encrypted backups move between them both ways, and the two can share straight over the local network.
 
-> NextBox is an independent project, not affiliated with or endorsed by SagerNet / sing-box or MatsuriDayo / nekoray.
+> momoBox is not the official NextBox app and is not affiliated with or endorsed by Efah-Dev, SagerNet / sing-box or MatsuriDayo / nekoray. Downloads and issues belong in this repo, not upstream.
 
 ## Features
 
@@ -85,9 +85,9 @@ Get the APK for your CPU from [Releases](https://github.com/momo4898723/momoBox/
 
 | File | For |
 |---|---|
-| `NextBox-<version>-arm64-v8a.apk` | almost all phones |
-| `NextBox-<version>-armeabi-v7a.apk` | older 32-bit phones |
-| `NextBox-<version>-x86_64.apk` | emulators, x86 tablets |
+| `momoBox-<version>-arm64-v8a.apk` | almost all phones |
+| `momoBox-<version>-armeabi-v7a.apk` | older 32-bit phones |
+| `momoBox-<version>-x86_64.apk` | emulators, x86 tablets |
 
 Android 10 or later. Installing over an older version keeps your nodes and settings.
 
@@ -143,7 +143,7 @@ docs/render/      source of the README images (drawn in HTML, rendered with head
 
 ## Thanks
 
-NextBox uses these open-source projects. Thanks to their authors.
+momoBox (via its NextBox upstream) uses these open-source projects. Thanks to their authors.
 
 **Core and protocols**
 

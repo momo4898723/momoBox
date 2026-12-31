@@ -5,7 +5,7 @@
 - 上游 commit：231572fe95f93581f6c2a0c8169b5819c80bee57（2026-12-27）
 - 许可证：GPL-3.0（仓库 LICENSE 完整保留）；第三方声明见 THIRD_PARTY_NOTICES.md
 - momoBox 仓库：https://github.com/momo4898723/momoBox（独立分支，非 NextBox 官方原版）
-- momoBox 版本：1.0.2 / versionCode 10003，包名 dev.momobox.app
+- momoBox 版本：1.0.3 / versionCode 10004，包名 dev.momobox.app
 - 同步方式：fetch 上游后 merge/rebase 上游新提交；品牌改动集中在
   app_name / 图标 / 主题 / 包名 / Updater 禁用 / 可见文案 / README。
 

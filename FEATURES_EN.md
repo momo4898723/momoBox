@@ -1,4 +1,6 @@
-# NextBox for Android: features and FAQ
+# momoBox: features and FAQ
+
+> momoBox is an independent fork of NextBox for Android v3.0.7 (not the official app, see [UPSTREAM.md](UPSTREAM.md)); the feature notes below are inherited from upstream, with momoBox branding and theme.
 
 [Back to README](README_EN.md) · [简体中文](FEATURES.md)
 
@@ -62,7 +64,7 @@
 **A Chinese site still goes through the proxy with the bypass on?** Sites on the mainland China list go direct; others are resolved first and judged by the region of their IP.
 The default smart resolve asks the direct DNS first, so Chinese sites get the address nearest to you; if one still looks foreign, add a direct rule for it.
 
-**What is subscription DNS?** Some providers name their own DNS servers in Clash or sing-box subscriptions. NextBox offers them on import (ticked by default);
+**What is subscription DNS?** Some providers name their own DNS servers in Clash or sing-box subscriptions. momoBox offers them on import (ticked by default);
 while one of that subscription's nodes is connected they replace the remote DNS and look up its nodes' addresses. Other subscriptions are not affected.
 
 **Do the rules of a Clash subscription replace mine?** No. They are not imported by default; when ticked they become rule sets after your own rules, and updates replace only those.
