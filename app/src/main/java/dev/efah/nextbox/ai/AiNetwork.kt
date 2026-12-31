@@ -117,7 +117,7 @@ data class AiResponse(val code: Int, val body: ByteArray)
 /** Minimal HTTP/1.1 over protected sockets. TLS SNI + hostname verification
  * always use the original host name, never the resolved IP. */
 object AiHttp {
-    private const val TIMEOUT_MS = 30_000
+    private const val TIMEOUT_MS = 120_000 // streaming: gap between tokens can be long
 
     private fun connect(host: String, port: Int, tls: Boolean, presetIp: InetAddress?): Socket {
         val addrs = if (presetIp != null) listOf(presetIp) else DohResolver.resolve(host)
@@ -203,32 +203,53 @@ object AiHttp {
                 }
                 return
             }
-            val reader = BufferedReader(InputStreamReader(input, Charsets.UTF_8))
-            if (chunked) readChunked(reader, onLine) else {
+            if (chunked) HttpChunked.readLines(input, onLine) else {
+                val reader = BufferedReader(InputStreamReader(input, Charsets.UTF_8))
                 while (true) { val line = reader.readLine() ?: break; onLine(line) }
             }
         }
     }
 
-    private fun readChunked(reader: BufferedReader, onLine: (String) -> Unit) {
-        val pending = StringBuilder()
-        while (true) {
-            val sizeLine = reader.readLine() ?: return
-            val size = sizeLine.trim().substringBefore(';').toIntOrNull(16) ?: return
-            if (size == 0) { while (true) { val t = reader.readLine(); if (t.isNullOrEmpty()) break }; break }
-            var remain = size
-            val buf = CharArray(4096)
-            while (remain > 0) {
-                val n = reader.read(buf, 0, minOf(buf.size, remain))
-                if (n < 0) return
-                pending.append(buf, 0, n); remain -= n
-                var idx: Int
-                while (pending.indexOf("\n").also { idx = it } >= 0) {
-                    onLine(pending.substring(0, idx).trimEnd('\r')); pending.delete(0, idx + 1)
-                }
+}
+
+/** HTTP chunked transfer decoding at the BYTE level.
+ * Chunk sizes count bytes; decoding to chars first (the old bug) over-reads
+ * past each chunk whenever text is multi-byte UTF-8 (e.g. Chinese), eating
+ * the next chunk header and truncating the stream mid-sentence.
+ * Lines split on the \n byte, which never occurs inside a UTF-8 sequence. */
+object HttpChunked {
+    fun readLines(input: InputStream, onLine: (String) -> Unit) {
+        fun readAsciiLine(): String? {
+            val b = ByteArrayOutputStream()
+            while (true) {
+                val c = input.read()
+                if (c < 0) return if (b.size() == 0) null else b.toString(Charsets.UTF_8.name())
+                if (c == '\n'.code) break
+                if (c != '\r'.code) b.write(c)
             }
-            reader.readLine() // chunk trailing CRLF
+            return b.toString(Charsets.UTF_8.name())
         }
-        if (pending.isNotEmpty()) onLine(pending.toString())
+        val pending = ByteArrayOutputStream()
+        fun drainLines() {
+            val bytes = pending.toByteArray(); var start = 0
+            for (i in bytes.indices) if (bytes[i] == '\n'.code.toByte()) {
+                onLine(String(bytes, start, i - start, Charsets.UTF_8).trimEnd('\r')); start = i + 1
+            }
+            pending.reset(); if (start < bytes.size) pending.write(bytes, start, bytes.size - start)
+        }
+        while (true) {
+            val sizeLine = readAsciiLine() ?: break
+            val size = sizeLine.trim().substringBefore(';').toIntOrNull(16) ?: break
+            if (size == 0) { while (true) { val t = readAsciiLine(); if (t.isNullOrEmpty()) break }; break }
+            var remain = size; val buf = ByteArray(8192)
+            while (remain > 0) {
+                val n = input.read(buf, 0, minOf(buf.size, remain))
+                if (n < 0) { drainLines(); return }
+                pending.write(buf, 0, n); remain -= n; drainLines()
+            }
+            readAsciiLine() // chunk trailing CRLF
+        }
+        drainLines()
+        if (pending.size() > 0) onLine(pending.toString(Charsets.UTF_8.name()))
     }
 }

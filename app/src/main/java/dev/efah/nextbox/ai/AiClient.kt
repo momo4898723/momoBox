@@ -36,29 +36,38 @@ object AiClient {
     }
 
     private fun payload(model: String, messages: List<ChatMsg>, stream: Boolean) = buildJsonObject {
-        put("model", model); put("stream", stream)
+        put("model", model); put("stream", stream); put("max_tokens", 4096)
         put("messages", buildJsonArray { messages.forEach { m ->
             add(buildJsonObject { put("role", m.role); put("content", m.content) }) } })
     }.toString().toByteArray(Charsets.UTF_8)
 
+    /** One SSE line -> content delta, or null (keep-alive/[DONE]/usage/finish).
+     * Handles delta.content, message.content and legacy text shapes. */
+    fun parseSseDelta(line: String): String? {
+        val data = line.trim().removePrefix("data:").trim()
+        if (data.isEmpty() || data == "[DONE]") return null
+        return runCatching {
+            val choice = Json.parseToJsonElement(data).jsonObject["choices"]?.jsonArray
+                ?.firstOrNull()?.jsonObject ?: return null
+            val text = choice["delta"]?.jsonObject?.get("content")?.jsonPrimitive?.content
+                ?: choice["message"]?.jsonObject?.get("content")?.jsonPrimitive?.content
+                ?: choice["text"]?.jsonPrimitive?.content
+            text?.takeIf { it.isNotEmpty() }
+        }.getOrNull()
+    }
+
     /** SSE streaming; emits content deltas. Errors classified, never rerouted. */
     fun chatStream(baseUrl: String, apiKey: String, model: String, messages: List<ChatMsg>): Flow<String> = channelFlow {
-        var code = 0
+        var code = 0; var emitted = 0
         AiHttp.postStreaming(endpoint(baseUrl), payload(model, messages, true), "application/json",
-            mapOf("Authorization" to "Bearer $apiKey"),
+            mapOf("Authorization" to "Bearer $apiKey", "Accept" to "text/event-stream"),
             onCode = { code = it },
             onLine = { line ->
                 if (code != 200) return@postStreaming // raw provider body discarded, never shown/logged
-                val data = line.removePrefix("data:").trim()
-                if (data.isEmpty() || data == "[DONE]") return@postStreaming
-                runCatching {
-                    val delta = Json.parseToJsonElement(data).jsonObject["choices"]?.jsonArray
-                        ?.firstOrNull()?.jsonObject?.get("delta")?.jsonObject
-                        ?.get("content")?.jsonPrimitive?.content
-                    if (!delta.isNullOrEmpty()) trySend(delta)
-                }
+                parseSseDelta(line)?.let { emitted++; trySend(it) }
             })
         if (code != 200) throw AiNetException(classifyHttp(code), providerError(code))
+        if (emitted == 0) throw AiNetException(AiErrorKind.Server, "服务商未返回内容（空响应），请检查模型名或稍后重试")
     }.flowOn(Dispatchers.IO)
 
     /** Minimal connectivity test; works before saving. Returns latency ms. */

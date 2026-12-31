@@ -86,7 +86,7 @@ object AiStore {
 /** Preset templates: base URL + example model only, no keys. */
 val AiTemplates = listOf(
     Triple("OpenAI", "https://api.openai.com/v1", "gpt-4o-mini"),
-    Triple("Gemini（兼容模式）", "https://generativelanguage.googleapis.com/v1beta/openai", "gemini-2.5-flash"),
+    Triple("Gemini（兼容模式）", "https://generativelanguage.googleapis.com/v1beta/openai", "gemini-3.5-flash-lite"),
     Triple("DeepSeek", "https://api.deepseek.com/v1", "deepseek-chat"),
     Triple("自定义", "", ""),
 )
