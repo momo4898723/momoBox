@@ -24,22 +24,38 @@ class VpnBoxService : VpnService(), Platform {
         override fun protect(fd: Int): Boolean = this@VpnBoxService.protect(fd)
     }
 
+    private var aiProtector: dev.efah.nextbox.ai.SocketProtectorRegistry.Entry? = null
+
+    private fun registerAiProtector() {
+        // E1: expose existing protect() to the AI module; VPN core behaviour
+        // unchanged. tunActive gates on a real TUN existing, so AI goes
+        // direct before establish/after stop instead of hitting protect()
+        // on a service with no interface (which returns false).
+        aiProtector = dev.efah.nextbox.ai.SocketProtectorRegistry.register(
+            { socket -> protect(socket) }, tunActive = { runner.tunFd != null })
+    }
+
     override fun onCreate() {
         super.onCreate()
         Nbcore.setSocketProtector(protector)
-        // E1: expose existing protect() to the AI module; VPN core behaviour unchanged
-        dev.efah.nextbox.ai.SocketProtectorRegistry.register { socket -> protect(socket) }
+        registerAiProtector()
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = runner.onStartCommand()
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        registerAiProtector() // refresh: never leave a stale instance registered
+        return runner.onStartCommand()
+    }
 
     override fun onBind(intent: Intent): IBinder? = super.onBind(intent)
 
-    override fun onRevoke() = runner.stop()
+    override fun onRevoke() {
+        dev.efah.nextbox.ai.SocketProtectorRegistry.unregister(aiProtector)
+        runner.stop()
+    }
 
     override fun onDestroy() {
         Nbcore.setSocketProtector(null)
-        dev.efah.nextbox.ai.SocketProtectorRegistry.unregister()
+        dev.efah.nextbox.ai.SocketProtectorRegistry.unregister(aiProtector)
         runner.destroy()
         super.onDestroy()
     }

@@ -19,12 +19,39 @@ class AiNetworkTest {
     }
     @Test fun protectFailExplicitAndVpnOffDirect() {
         SocketProtectorRegistry.unregister()
-        SocketProtectorRegistry.protectOrThrow(Socket()) // VPN off: direct, no error
-        SocketProtectorRegistry.register { false }
-        val e = assertThrows(AiNetException::class.java) { SocketProtectorRegistry.protectOrThrow(Socket()) }
+        Socket().use { SocketProtectorRegistry.protectOrThrow(it) } // VPN off: direct, no error
+        SocketProtectorRegistry.register({ false })
+        val e = assertThrows(AiNetException::class.java) {
+            Socket().use { SocketProtectorRegistry.protectOrThrow(it) } }
         assertEquals(AiErrorKind.VpnBypass, e.kind)
-        SocketProtectorRegistry.register { true }
-        SocketProtectorRegistry.protectOrThrow(Socket())
+        SocketProtectorRegistry.register({ true })
+        Socket().use { SocketProtectorRegistry.protectOrThrow(it) }
+        SocketProtectorRegistry.unregister()
+    }
+    @Test fun protectBindsSocketFirstAllocatingFd() {
+        // Regression: protect() on an unbound Socket reads fd=-1 on Android
+        // and returns false. The registry must bind before calling protect.
+        var boundAtProtect = false; var familyOk = false
+        SocketProtectorRegistry.register({ sock ->
+            boundAtProtect = sock.isBound
+            familyOk = sock.localAddress is java.net.Inet4Address
+            true
+        })
+        Socket().use {
+            SocketProtectorRegistry.protectOrThrow(it, java.net.InetAddress.getByName("1.1.1.1"))
+        }
+        assertTrue(boundAtProtect); assertTrue(familyOk)
+        SocketProtectorRegistry.unregister()
+    }
+    @Test fun noTunMeansDirectAndStaleUnregisterKeepsNew() {
+        var called = false
+        val stale = SocketProtectorRegistry.register({ called = true; false }, tunActive = { false })
+        Socket().use { SocketProtectorRegistry.protectOrThrow(it) } // no TUN: direct, protect untouched
+        assertFalse(called); assertFalse(SocketProtectorRegistry.vpnRunning)
+        SocketProtectorRegistry.register({ true })
+        SocketProtectorRegistry.unregister(stale) // old instance must not clear the new one
+        assertTrue(SocketProtectorRegistry.vpnRunning)
+        Socket().use { SocketProtectorRegistry.protectOrThrow(it) }
         SocketProtectorRegistry.unregister()
     }
     @Test fun httpClassify() {

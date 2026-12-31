@@ -18,7 +18,7 @@ android {
         minSdk = 29
         targetSdk = 36
         // major.minor.patch -> major * 10000 + minor * 100 + patch
-        versionCode = 10100
+        versionCode = 10101
         versionName = "1.1.0"
         base.archivesName.set("momoBox-$versionName")
         // NextBox-core's own version, as core/build-core.ps1 links it into the library
@@ -30,6 +30,10 @@ android {
     // Release signing: keystore.properties (not in git) next to settings.gradle.kts:
     //   storeFile=release.jks / storePassword=… / keyAlias=… / keyPassword=…
     // Without it, release builds fall back to the debug key (local testing only).
+    // NOTE: the auto-generated debug key differs per machine/HOME, so APKs
+    // signed that way cannot overwrite-install each other. All distributed
+    // builds must use the pinned internal keystore (see SIGNING.md) and bump
+    // versionCode every build so overwrite installs keep app data.
     val keystore = rootProject.file("keystore.properties")
     if (keystore.exists()) {
         val p = Properties().apply { keystore.inputStream().use { load(it) } }

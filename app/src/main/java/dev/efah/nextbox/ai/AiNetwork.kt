@@ -17,17 +17,46 @@ import javax.net.ssl.SSLSocketFactory
 /** E1: AI traffic isolation. No VPN-core behaviour change: VpnBoxService only
  * registers its existing VpnService.protect() here (see bg/Services.kt). */
 object SocketProtectorRegistry {
-    @Volatile var vpnRunning: Boolean = false; private set
-    private val protector = AtomicReference<((Socket) -> Boolean)?>(null)
-    fun register(p: (Socket) -> Boolean) { protector.set(p); vpnRunning = true }
-    fun unregister() { protector.set(null); vpnRunning = false }
-    /** VPN on + protect fails/absent -> explicit error, never silent reroute.
-     *  VPN off -> plain direct socket. */
-    fun protectOrThrow(socket: Socket) {
-        if (!vpnRunning) return
-        val p = protector.get() ?: throw AiNetException(AiErrorKind.VpnBypass, "VPN 绕过失败：protect 未注册")
-        if (!runCatching { p(socket) }.getOrDefault(false))
-            throw AiNetException(AiErrorKind.VpnBypass, "VPN 绕过失败：protect 返回 false")
+    /** One VpnService instance's registration. The token stops a stale
+     *  instance's onDestroy from clearing a newer instance's protector. */
+    class Entry(val protect: (Socket) -> Boolean, val tunActive: () -> Boolean)
+    private val entry = AtomicReference<Entry?>(null)
+    /** True only while a TUN interface actually exists (not merely while
+     *  the service object lives: before establish / after stop there is
+     *  no VPN route to bypass, and protect() on such a service is false). */
+    val vpnRunning: Boolean get() = entry.get()?.let { runCatching { it.tunActive() }.getOrDefault(false) } == true
+    fun register(p: (Socket) -> Boolean, tunActive: () -> Boolean = { true }): Entry =
+        Entry(p, tunActive).also { entry.set(it) }
+    fun unregister(token: Entry? = null) {
+        if (token == null) entry.set(null) else entry.compareAndSet(token, null)
+    }
+    /** VPN on + protect fails -> explicit error, never silent reroute.
+     *  VPN off (no TUN) -> plain direct socket.
+     *
+     *  The socket MUST be bound before protect(): a fresh Socket() has no
+     *  fd allocated yet (fd == -1), and VpnService.protect(socket) reads
+     *  that fd, so protect on an unbound socket returns false on device.
+     *  Binding to the wildcard of the target's family allocates the fd
+     *  without pinning a route; connect() then picks the real source. */
+    fun protectOrThrow(socket: Socket, target: InetAddress? = null) {
+        val e = entry.get() ?: return
+        if (!runCatching { e.tunActive() }.getOrDefault(false)) return
+        if (!socket.isBound) {
+            val wildcard = if (target is java.net.Inet6Address) InetAddress.getByAddress(ByteArray(16))
+                else InetAddress.getByAddress(ByteArray(4))
+            try { socket.bind(InetSocketAddress(wildcard, 0)) }
+            catch (ex: Exception) {
+                throw AiNetException(AiErrorKind.Network, "绑定 socket 失败：${ex.message}", ex)
+            }
+        }
+        // A reload re-establishes the TUN; protect can transiently fail in
+        // that gap. Retry briefly on the same (now valid-fd) socket, then
+        // fail explicitly rather than rerouting through the VPN.
+        repeat(3) { attempt ->
+            if (runCatching { e.protect(socket) }.getOrDefault(false)) return
+            if (attempt < 2) runCatching { Thread.sleep(250) }
+        }
+        throw AiNetException(AiErrorKind.VpnBypass, "VPN 绕过失败：protect 返回 false")
     }
 }
 
@@ -125,7 +154,7 @@ object AiHttp {
         for (addr in addrs) { // try each family/address in order
             val raw = Socket()
             try {
-                SocketProtectorRegistry.protectOrThrow(raw) // before connect
+                SocketProtectorRegistry.protectOrThrow(raw, addr) // bind (allocates fd) + protect, before connect
                 raw.connect(InetSocketAddress(addr, port), 10_000)
                 raw.soTimeout = TIMEOUT_MS
                 if (!tls) return raw
@@ -136,7 +165,7 @@ object AiHttp {
                 }
                 ssl.startHandshake()
                 return ssl
-            } catch (e: AiNetException) { runCatching { raw.close() }; throw e } // bypass: explicit, no reroute
+            } catch (e: AiNetException) { runCatching { raw.close() }; if (e.kind == AiErrorKind.VpnBypass) throw e; last = e } // bypass: explicit, no reroute; other families may still work
             catch (e: Throwable) { runCatching { raw.close() }; last = e }
         }
         val kind = if (last is java.net.SocketTimeoutException) AiErrorKind.Timeout else AiErrorKind.Network
