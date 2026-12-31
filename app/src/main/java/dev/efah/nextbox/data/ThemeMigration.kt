@@ -13,10 +13,19 @@ package dev.efah.nextbox.data
  * NOT written, so the next start retries.
  */
 object ThemeMigration {
-    const val MARKER = "momobox_theme_v1"
+    const val MARKER = "momobox_theme_v2"
     const val LEGACY_PINK = "#F472B6"
     const val GOLD = "#D4A24E"
     const val SILVER = "#C0C8D4"
+
+    /** Legacy pink and near-pink accents (pink bar) migrate to warm gold. */
+    fun isPinkFamily(hex: String): Boolean {
+        val h = hex.trim().removePrefix("#")
+        if (h.length != 6) return false
+        val v = h.toLongOrNull(16) ?: return false
+        val r = (v shr 16).toInt(); val g = (v shr 8).toInt() and 0xFF; val b = v.toInt() and 0xFF
+        return r > 180 && b > 120 && g < r - 40 && b > g + 20
+    }
 
     enum class Outcome { MIGRATED, ALREADY_CUSTOM, SAVE_FAILED, ALREADY_DONE }
 
@@ -35,7 +44,7 @@ object ThemeMigration {
         refresh: () -> Unit = {},
     ): Outcome {
         if (alreadyDone) return Outcome.ALREADY_DONE
-        if (!accentColor.equals(LEGACY_PINK, ignoreCase = true)) {
+        if (!isPinkFamily(accentColor)) {
             // User already picked their own colour: nothing to migrate.
             markDone()
             return Outcome.ALREADY_CUSTOM

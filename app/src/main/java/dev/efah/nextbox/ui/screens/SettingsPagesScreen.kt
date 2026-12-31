@@ -575,18 +575,20 @@ private fun ColumnScope.AboutPage(onOpen: (String) -> Unit) {
             AboutFact(T("内核基于"), "sing-box $base")
         }
         SetLine()
-        AboutFact(T("上游来源"), "NextBox v3.0.7 · GPL-3.0")
+        AboutFact(T("上游致谢"), "基于 NextBox v3.0.7（GPL-3.0）")
     }
+    // warm-gold brand bar (replaces any legacy pink accent bar)
+    Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFFD4A24E)))
     SetGroup(T("链接")) {
-        SetNav(T("上游官网"), "nextbox.efah.dev", icon = NbIcons.Globe) { open(Updater.WEBSITE) }
+        SetNav(T("官网"), "aimo.loc.cc", icon = NbIcons.Globe) { open(Updater.WEBSITE) }
         SetLine()
-        SetNav(T("上游源码 GitHub"), Updater.REPO, icon = NbIcons.Github) { open(Updater.GITHUB) }
+        SetNav(T("GitHub 源码"), Updater.REPO, icon = NbIcons.Github) { open(Updater.GITHUB) }
         SetLine()
-        SetNav(T("上游 Telegram 频道"), "nextboxofficial", icon = NbIcons.Send) { open(Updater.TELEGRAM) }
+        SetNav(T("版本发布"), "Releases", icon = NbIcons.File) { open(Updater.GITHUB + "/releases") }
+        SetLine()
+        SetNav(T("反馈问题"), "Issues", icon = NbIcons.Bug) { open(Updater.GITHUB + "/issues") }
     }
     SetGroup(T("其他")) {
-        SetNav(T("反馈问题"), icon = NbIcons.Bug) { open(Updater.GITHUB + "/issues") }
-        SetLine()
         SetNav(T("开源许可与致谢"), icon = NbIcons.File) { onOpen(SettingsPages.CREDITS) }
         SetLine()
         SetNav(T("隐私说明"), icon = NbIcons.Shield) { onOpen(SettingsPages.PRIVACY) }

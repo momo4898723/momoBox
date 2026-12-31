@@ -49,6 +49,14 @@ class ThemeMigrationTest {
     }
 
     @Test
+    fun pinkFamily_migrates_goldDoesNot() {
+        assertTrue(ThemeMigration.isPinkFamily("#F472B6"))
+        assertTrue(ThemeMigration.isPinkFamily("#EC4899"))
+        assertFalse(ThemeMigration.isPinkFamily("#D4A24E"))
+        assertFalse(ThemeMigration.isPinkFamily("#1370F3"))
+    }
+
+    @Test
     fun alreadyDone_isNoOp() {
         var touched = false
         val outcome = ThemeMigration.run(

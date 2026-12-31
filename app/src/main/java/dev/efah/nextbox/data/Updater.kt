@@ -30,8 +30,8 @@ import kotlinx.serialization.json.jsonPrimitive
 
 /** Looks for a newer release by comparing this build with the latest GitHub release. */
 object Updater {
-    const val WEBSITE = "https://nextbox.efah.dev"
-    const val REPO = "Efah-Dev/NextBox-Android"
+    const val WEBSITE = "https://aimo.loc.cc"
+    const val REPO = "momo4898723/momoBox"
     const val GITHUB = "https://github.com/$REPO"
     const val TELEGRAM = "https://t.me/nextboxofficial"
 

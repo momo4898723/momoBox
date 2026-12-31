@@ -36,7 +36,7 @@ fun AiPage() {
     fun send(text: String, extraSystem: String? = null) {
         val p = current ?: run { error = "请先添加 BYOK 模型"; showModels = true; return }
         val key = AiStore.decrypt(ctx, p.encKey)
-        if (key.isBlank()) { error = "该档案未保存 API Key"; return }
+        if (key.isBlank()) { error = if (AiStore.isKeyInvalid(ctx, p.encKey)) "保存的 API Key 已失效（Keystore 变更），请在模型管理重新输入" else "该档案未保存 API Key"; return }
         error = null; busy = true; streaming = ""
         val msgs = buildList {
             add(ChatMsg("system", "你是 momoBox 网络诊断助手。只读诊断，绝不声称已修改配置/切换节点/改变分流。" +

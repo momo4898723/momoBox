@@ -18,7 +18,7 @@ data class AiProfile(val id: Long, val name: String, val baseUrl: String, val mo
                      val encKey: String = "") { // Keystore-encrypted, never plaintext
     fun maskedKey(ctx: Context): String {
         val k = AiStore.decrypt(ctx, encKey)
-        return if (k.length <= 4) "••••" else "••••" + k.takeLast(4)
+        return if (encKey.isNotBlank() && k.isBlank()) "已失效，请重新输入" else if (k.length <= 4) "••••" else "••••" + k.takeLast(4)
     }
 }
 
@@ -67,6 +67,11 @@ object AiStore {
         val ct = cipher.doFinal(plain.toByteArray(Charsets.UTF_8))
         return Base64.encodeToString(cipher.iv, Base64.NO_WRAP) + ":" + Base64.encodeToString(ct, Base64.NO_WRAP)
     }
+    /** True when a stored key exists but Keystore can no longer decrypt it
+     * (e.g. lock-screen reset invalidated the key): prompt to re-enter. */
+    fun isKeyInvalid(ctx: Context, enc: String): Boolean =
+        enc.isNotBlank() && decrypt(ctx, enc).isBlank()
+
     fun decrypt(ctx: Context, enc: String): String {
         if (enc.isBlank()) return ""
         return runCatching {

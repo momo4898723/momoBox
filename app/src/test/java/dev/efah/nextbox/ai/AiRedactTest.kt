@@ -51,6 +51,16 @@ class AiRedactTest {
             "abcDEF123456", "ABCDEFGH12345678")) assertFalse("leaked $leak in $s", s.contains(leak))
         assertTrue(s.contains("203.0.113.0/24"))
     }
+    @Test fun fullExceptionChainRedacted() {
+        val key = "my-custom-key-12345"
+        val cause = RuntimeException("upstream x-goog-api-key: $key https://x.test/?token=$key")
+        val e = AiNetException(AiErrorKind.Auth, "Authorization: Bearer $key", cause)
+        val trace = java.io.StringWriter().also { e.printStackTrace(java.io.PrintWriter(it)) }.toString()
+        val r = AiRedact.redact(trace, key)
+        assertFalse(r.contains(key))
+        // HTTPS reject is enforced before any request is made
+        assertFalse(AiClient.isSafeBaseUrl("http://api.example.com/v1?key=$key"))
+    }
     @Test fun diagSanitizeRedacts() {
         val s = AiDiag.sanitize("err Authorization: Bearer abcDEF123456 api_key=zzz999888")
         assertFalse(s.contains("abcDEF123456")); assertFalse(s.contains("zzz999888"))

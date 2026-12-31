@@ -99,7 +99,9 @@ object DohResolver {
                 if (addrs.isNotEmpty()) return addrs
             } catch (e: Throwable) { last = e }
         }
-        throw AiNetException(AiErrorKind.Dns, "DNS 解析失败（DoH）：${last?.message ?: "无记录"}", last)
+        // protect failure during DoH keeps its VpnBypass class, not Dns
+        (last as? AiNetException)?.takeIf { it.kind == AiErrorKind.VpnBypass }?.let { throw it }
+        throw AiNetException(AiErrorKind.Dns, "DNS 解析失败（DoH）：${AiRedact.redact(last?.message ?: "无记录")}", last)
     }
     private fun query(ip: String, sni: String, host: String, type: Int): List<InetAddress> {
         val body = DnsWire.buildQuery(host, type)
@@ -121,8 +123,8 @@ object AiHttp {
         val addrs = if (presetIp != null) listOf(presetIp) else DohResolver.resolve(host)
         var last: Throwable? = null
         for (addr in addrs) { // try each family/address in order
+            val raw = Socket()
             try {
-                val raw = Socket()
                 SocketProtectorRegistry.protectOrThrow(raw) // before connect
                 raw.connect(InetSocketAddress(addr, port), 10_000)
                 raw.soTimeout = TIMEOUT_MS
@@ -134,11 +136,11 @@ object AiHttp {
                 }
                 ssl.startHandshake()
                 return ssl
-            } catch (e: AiNetException) { throw e } // bypass failure: explicit, no reroute
-            catch (e: Throwable) { last = e }
+            } catch (e: AiNetException) { runCatching { raw.close() }; throw e } // bypass: explicit, no reroute
+            catch (e: Throwable) { runCatching { raw.close() }; last = e }
         }
         val kind = if (last is java.net.SocketTimeoutException) AiErrorKind.Timeout else AiErrorKind.Network
-        throw AiNetException(kind, "连接失败：${last?.message}", last)
+        throw AiNetException(kind, "连接失败：${AiRedact.redact(last?.message ?: "")}", last)
     }
 
     fun rawPost(url: String, body: ByteArray, contentType: String,

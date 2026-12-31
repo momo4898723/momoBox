@@ -70,7 +70,7 @@ object CrashLog {
      * addresses of any scheme, UUIDs, IPv4 addresses, host:port pairs (but
      * not "File.kt:12" of a stack trace) and values after password-like keys.
      */
-    fun redact(text: String): String = text
+    fun redact(text: String): String = dev.efah.nextbox.ai.AiRedact.redact(text)
         .replace(url) { it.groupValues[1] + "://…" }
         .replace(secret) { it.groupValues[1] + it.groupValues[2] + "…" }
         .replace(uuid, "…-uuid-…")
