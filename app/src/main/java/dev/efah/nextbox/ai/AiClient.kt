@@ -17,9 +17,23 @@ data class ChatMsg(val role: String, val content: String)
 /** OpenAI-compatible adapter (official gateway + BYOK share it; Gemini via
  * its OpenAI-compat endpoint template). capabilities() reserves native paths. */
 object AiClient {
+    /** Generic provider error: raw body is never included (it may echo keys). */
+    fun providerError(code: Int) = "服务商返回 HTTP $code（${classifyHttp(code)}），请检查 Base URL/模型/Key"
     fun capabilities() = mapOf("streaming" to true, "tools" to false, "jsonMode" to false, "vision" to false)
 
-    private fun endpoint(base: String) = base.trim().trimEnd('/') + "/chat/completions"
+    /** HTTPS only (http would send the API key in cleartext); loopback http
+     * allowed for local model servers. */
+    fun isSafeBaseUrl(base: String): Boolean {
+        val b = base.trim().lowercase()
+        if (b.startsWith("https://")) return true
+        return Regex("""^http://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(/.*)?$""").matches(b)
+    }
+
+    private fun endpoint(base: String): String {
+        if (!isSafeBaseUrl(base)) throw AiNetException(AiErrorKind.Network,
+            "Base URL 必须使用 https://（http 会明文发送 API Key，仅本机 localhost 例外）")
+        return base.trim().trimEnd('/') + "/chat/completions"
+    }
 
     private fun payload(model: String, messages: List<ChatMsg>, stream: Boolean) = buildJsonObject {
         put("model", model); put("stream", stream)
@@ -29,12 +43,12 @@ object AiClient {
 
     /** SSE streaming; emits content deltas. Errors classified, never rerouted. */
     fun chatStream(baseUrl: String, apiKey: String, model: String, messages: List<ChatMsg>): Flow<String> = channelFlow {
-        var code = 0; val errBody = StringBuilder()
+        var code = 0
         AiHttp.postStreaming(endpoint(baseUrl), payload(model, messages, true), "application/json",
             mapOf("Authorization" to "Bearer $apiKey"),
             onCode = { code = it },
             onLine = { line ->
-                if (code != 200) { errBody.append(line); return@postStreaming }
+                if (code != 200) return@postStreaming // raw provider body discarded, never shown/logged
                 val data = line.removePrefix("data:").trim()
                 if (data.isEmpty() || data == "[DONE]") return@postStreaming
                 runCatching {
@@ -44,17 +58,17 @@ object AiClient {
                     if (!delta.isNullOrEmpty()) trySend(delta)
                 }
             })
-        if (code != 200) throw AiNetException(classifyHttp(code), "HTTP $code ${errBody.take(200)}")
+        if (code != 200) throw AiNetException(classifyHttp(code), providerError(code))
     }.flowOn(Dispatchers.IO)
 
     /** Minimal connectivity test; works before saving. Returns latency ms. */
     fun testConnection(baseUrl: String, apiKey: String, model: String): Long {
-        val t0 = System.currentTimeMillis(); var code = 0; val err = StringBuilder()
+        val t0 = System.currentTimeMillis(); var code = 0
         AiHttp.postStreaming(endpoint(baseUrl),
             payload(model, listOf(ChatMsg("user", "ping")), false), "application/json",
             mapOf("Authorization" to "Bearer $apiKey"),
-            onCode = { code = it }, onLine = { if (code != 200) err.append(it) })
-        if (code != 200) throw AiNetException(classifyHttp(code), "HTTP $code ${err.take(200)}")
+            onCode = { code = it }, onLine = { })
+        if (code != 200) throw AiNetException(classifyHttp(code), providerError(code))
         return System.currentTimeMillis() - t0
     }
 }

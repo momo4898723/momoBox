@@ -49,7 +49,8 @@ fun AiPage() {
                 AiClient.chatStream(p.baseUrl, key, p.model, msgs).collect { streaming += it }
                 history = history + ChatMsg("assistant", streaming)
             } catch (e: Exception) {
-                error = (e as? AiNetException)?.let { "[${it.kind}] ${it.message}" } ?: e.message
+                error = AiRedact.redact(
+                    (e as? AiNetException)?.let { "[${it.kind}] ${it.message}" } ?: e.message ?: "未知错误", key)
                 if (streaming.isNotEmpty()) history = history + ChatMsg("assistant", streaming)
             } finally { busy = false; streaming = "" }
         }
@@ -132,15 +133,20 @@ private fun ModelManager(profiles: List<AiProfile>, defaultId: Long, onChange: (
                 scope.launch(kotlinx.coroutines.Dispatchers.IO) {
                     val k = key.ifBlank { editing?.let { AiStore.decrypt(ctx, it.encKey) } ?: "" }
                     status = runCatching { "连通正常，${AiClient.testConnection(base, k, model)}ms" }
-                        .getOrElse { e -> "失败：${(e as? AiNetException)?.kind} ${e.message}" }
+                        .getOrElse { e -> "失败：" + AiRedact.redact(
+                            "${(e as? AiNetException)?.kind} ${e.message}", k) }
                 }
             })
             NbButton("保存", {
-                val p = editing?.copy(name = name, baseUrl = base, model = model)
-                    ?: AiProfile(System.currentTimeMillis(), name, base, model)
-                runCatching { AiStore.upsert(ctx, p, key.ifBlank { null }) }
-                    .onSuccess { status = "已保存（Key 已 Keystore 加密）"; editing = null; key = ""; onChange() }
-                    .onFailure { status = "保存失败：${it.message}" }
+                if (!AiClient.isSafeBaseUrl(base)) {
+                    status = "保存失败：Base URL 必须使用 https://（http 会明文发送 API Key）"
+                } else {
+                    val p = editing?.copy(name = name, baseUrl = base, model = model)
+                        ?: AiProfile(System.currentTimeMillis(), name, base, model)
+                    runCatching { AiStore.upsert(ctx, p, key.ifBlank { null }) }
+                        .onSuccess { status = "已保存（Key 已 Keystore 加密）"; editing = null; key = ""; onChange() }
+                        .onFailure { status = "保存失败：${AiRedact.redact(it.message ?: "", key)}" }
+                }
             })
         }
         status?.let { Text(it, color = Nb.c.muted) }

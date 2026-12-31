@@ -21,9 +21,13 @@ object AiDiag {
         val p = ip.split('.')
         return if (p.size == 4) "${p[0]}.${p[1]}.${p[2]}.0/24" else ip.take(9) + "…/64"
     }
-    /** Strip URLs to host only, truncate, drop control chars (anti-injection). */
+    /** Redact secrets, strip URLs to host only, truncate, drop control
+     * chars (anti-injection). */
     fun sanitize(text: String, max: Int = 200): String =
-        text.replace(Regex("https?://([^/\\s]+)\\S*"), "https://$1/…")
+        AiRedact.redact(text)
+            .replace(Regex("(?i)</?diag>"), " ")
+            .replace(Regex("\\b(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})\\.\\d{1,3}\\b"), "$1.0/24")
+            .replace(Regex("https?://([^/\\s]+)\\S*"), "https://$1/…")
             .replace(Regex("[\\p{Cc}]"), " ").take(max)
 
     fun snapshot(includeL1: Boolean): String {
