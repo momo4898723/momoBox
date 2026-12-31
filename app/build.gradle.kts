@@ -18,8 +18,8 @@ android {
         minSdk = 29
         targetSdk = 36
         // major.minor.patch -> major * 10000 + minor * 100 + patch
-        versionCode = 10003
-        versionName = "1.0.2"
+        versionCode = 10100
+        versionName = "1.1.0"
         base.archivesName.set("momoBox-$versionName")
         // NextBox-core's own version, as core/build-core.ps1 links it into the library
         // (the About page names the core by it)

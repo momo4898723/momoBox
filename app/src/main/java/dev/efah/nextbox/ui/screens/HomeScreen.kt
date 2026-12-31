@@ -104,6 +104,7 @@ import dev.efah.nextbox.ui.rememberBackdrop
 import dev.efah.nextbox.ui.Segmented
 import dev.efah.nextbox.ui.T
 import dev.efah.nextbox.ui.theme.Nb
+import dev.efah.nextbox.ui.flagged
 import dev.efah.nextbox.ui.theme.NbType
 import dev.efah.nextbox.ui.TopBar
 import kotlin.math.cos
@@ -273,6 +274,8 @@ fun HomeScreen(
                             NodeCard(node) { node?.let { NodesReveal.request.value = NodesReveal.Target(node = it.id) }; onOpenNodes() }
                         }
                     }
+
+                    if (h >= 620.dp) QuickSwitchRow(onOpenNodes)
 
                     // A stall going on, or the one that just ended (StallUi.kt), stands where the
                     // traffic is: the page is full as it is (one more card pressed the connect
@@ -789,3 +792,40 @@ private fun maskIp(ip: String): String {
 private fun shortOrg(org: String): String =
     org.replace(Regex("""[,.]?\s+(inc|llc|ltd|limited|co|corp|corporation|gmbh|s\.?a|b\.?v|pte|plc|ag|oy|ab|srl|sas|kk)\b\.?""", RegexOption.IGNORE_CASE), "")
         .trimEnd(',', '.', ' ')
+
+/** UI 2.0 快捷节点切换: favorites first, then lowest measured latency; real Repo.select. */
+@Composable
+private fun QuickSwitchRow(onOpenNodes: () -> Unit) {
+    val c = Nb.c
+    val state by Repo.state.collectAsState()
+    val all by Repo.allNodes.collectAsState()
+    val scope = rememberCoroutineScope()
+    val picks = remember(all) {
+        val usable = all.filter { !it.info && !it.gone }
+        val fav = usable.filter { it.favorite }
+        val rest = usable.filter { !it.favorite && it.latency > 0 }.sortedBy { it.latency }
+        (fav + rest).distinctBy { it.id }.take(6)
+    }
+    if (picks.isEmpty()) return
+    Column {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(T("快捷切换"), style = NbType.section, color = c.muted, modifier = Modifier.weight(1f))
+            Text(T("全部节点"), style = NbType.small, color = c.accentInk,
+                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onOpenNodes() }.padding(horizontal = 6.dp, vertical = 2.dp))
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            picks.take(3).forEach { node ->
+                val sel = node.id == state.selectedId && state.selectedPolicy == 0L
+                NbCard(
+                    padding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                    modifier = Modifier.weight(1f).clickable { scope.launch { Repo.select(node.id) } },
+                ) {
+                    Text(flagged(node.name, node.region), style = NbType.small, color = if (sel) c.accentInk else c.text, maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    LatencyText(node.latency, error = node.latencyError)
+                }
+            }
+        }
+    }
+}
