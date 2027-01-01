@@ -51,4 +51,26 @@ class AiStreamTest {
         assertEquals("hi", AiClient.parseSseDelta("data:{\"choices\":[{\"message\":{\"content\":\"hi\"}}]}"))
         assertEquals("yo", AiClient.parseSseDelta("data: {\"choices\":[{\"text\":\"yo\"}]}"))
     }
+
+    @Test fun sseArrayContentAndMultiline() {
+        assertEquals("你好世界", AiClient.parseSseDelta(
+            """data: {"choices":[{"delta":{"content":[{"type":"text","text":"你好"},{"type":"text","text":"世界"}]}}]}"""))
+        val parser = AiClient.SseParser()
+        assertNull(parser.feed(": keep-alive"))
+        assertNull(parser.feed(""))
+        assertNull(parser.feed("""data: {"choices":[{"delta":"""))
+        assertNull(parser.feed("""data: {"content":"多行"}}]}"""))
+        assertEquals("多行", parser.feed(""))
+        assertNull(parser.feed("data: [DONE]")); assertNull(parser.feed(""))
+    }
+    @Test fun historyLimitedKeepsSystemAndRecent() {
+        val msgs = listOf(ChatMsg("system", "s")) + (1..100).map { ChatMsg("user", "m$it") }
+        val limited = AiClient.limitHistory(msgs, maxMsgs = 10, maxChars = 10_000)
+        assertEquals("system", limited.first().role); assertEquals(11, limited.size)
+        assertEquals("m100", limited.last().content)
+        val byChars = AiClient.limitHistory(
+            listOf(ChatMsg("system","s")) + (1..10).map { ChatMsg("user", "x".repeat(100)) },
+            maxMsgs = 40, maxChars = 250)
+        assertTrue(byChars.size <= 4)
+    }
 }

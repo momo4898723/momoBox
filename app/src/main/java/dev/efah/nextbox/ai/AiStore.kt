@@ -33,7 +33,9 @@ object AiStore {
         prefs(ctx).getString("list", null)?.let { runCatching { json.decodeFromString<List<AiProfile>>(it) }.getOrDefault(emptyList()) } ?: emptyList()
     fun defaultId(ctx: Context): Long = prefs(ctx).getLong("default", 0)
     fun save(ctx: Context, list: List<AiProfile>, default: Long) {
-        prefs(ctx).edit().putString("list", json.encodeToString(list)).putLong("default", default).apply()
+        // commit (not apply): key must survive process kill right after save
+        check(prefs(ctx).edit().putString("list", json.encodeToString(list))
+            .putLong("default", default).commit()) { "档案落盘失败" }
     }
     fun upsert(ctx: Context, p: AiProfile, plainKey: String?): AiProfile {
         // blank key field = keep existing encrypted key (never overwrite with empty)
