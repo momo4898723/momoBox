@@ -108,6 +108,7 @@ object AiClient {
     /** SSE streaming; emits content deltas. Errors classified, never rerouted. */
     fun chatStream(baseUrl: String, apiKey: String, model: String, messages: List<ChatMsg>,
                    request: AiRequestContext = AiRequestContext(),
+                   timeoutSec: Int = 120, routePreference: String = "auto",
                    onRoute: (AiRequestResult) -> Unit = {}): Flow<String> = channelFlow {
         var code = 0; var emitted = 0
         // cancel bridge: coroutine cancel -> close this request's sockets,
@@ -120,6 +121,7 @@ object AiClient {
             payload(model, limitHistory(messages), true), "application/json",
             mapOf("Authorization" to "Bearer $apiKey", "Accept" to "text/event-stream"),
             onCode = { code = it },
+            readTimeoutMs = timeoutSec.coerceIn(5, 180) * 1000, routePreference = routePreference,
             onLine = { line ->
                 if (code != 200) return@postStreamingAuto // raw provider body discarded, never shown/logged
                 parser.feed(line)?.let { emitted++; trySend(it) }
@@ -133,12 +135,14 @@ object AiClient {
 
     /** Minimal connectivity test; works before saving. Returns latency ms. */
     fun testConnection(baseUrl: String, apiKey: String, model: String,
-                       request: AiRequestContext = AiRequestContext()): Pair<Long, AiRequestResult> {
+                       request: AiRequestContext = AiRequestContext(),
+                       timeoutSec: Int = 120, routePreference: String = "auto"): Pair<Long, AiRequestResult> {
         val t0 = System.currentTimeMillis(); var code = 0
         val result = AiHttp.postStreamingAuto(endpoint(baseUrl),
             payload(model, listOf(ChatMsg("user", "ping")), false), "application/json",
             mapOf("Authorization" to "Bearer $apiKey"),
-            onCode = { code = it }, onLine = { }, request = request)
+            onCode = { code = it }, onLine = { }, request = request,
+            readTimeoutMs = timeoutSec.coerceIn(5, 180) * 1000, routePreference = routePreference)
         if (code != 200) throw AiNetException(classifyHttp(code), providerError(code))
         return (System.currentTimeMillis() - t0) to result
     }

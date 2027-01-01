@@ -420,18 +420,29 @@ object AiHttp {
     fun postStreamingAuto(url: String, body: ByteArray, contentType: String,
                           headers: Map<String, String> = emptyMap(),
                           onCode: (Int) -> Unit = {}, onLine: (String) -> Unit,
-                          request: AiRequestContext = AiRequestContext()): AiRequestResult {
+                          request: AiRequestContext = AiRequestContext(),
+                          readTimeoutMs: Int = TIMEOUT_MS,
+                          routePreference: String = "auto"): AiRequestResult {
+        if (routePreference == "proxy") {
+            if (!SocketProtectorRegistry.vpnRunning)
+                throw AiNetException(AiErrorKind.VpnBypass, "线路偏好为走代理，但 VPN 未连接")
+            postStreaming(url, body, contentType, headers, onCode = onCode, onLine = onLine,
+                readTimeoutMs = readTimeoutMs, route = AiRoute.Proxy, request = request)
+            return AiRequestResult(request.id, AiRoute.Proxy, AiRoute.Proxy, false, "ok")
+        }
         var gotCode = false; var gotLine = false
         try {
             postStreaming(url, body, contentType, headers,
                 onCode = { gotCode = true; onCode(it) },
-                onLine = { gotLine = true; onLine(it) }, route = AiRoute.Direct, request = request)
+                onLine = { gotLine = true; onLine(it) }, readTimeoutMs = readTimeoutMs,
+                route = AiRoute.Direct, request = request)
             return AiRequestResult(request.id, AiRoute.Direct, AiRoute.Direct, false, "ok")
         } catch (e: AiNetException) {
-            if (!shouldFallback(e.kind, gotCode, gotLine, SocketProtectorRegistry.vpnRunning)) throw e
+            if (routePreference == "direct" ||
+                !shouldFallback(e.kind, gotCode, gotLine, SocketProtectorRegistry.vpnRunning)) throw e
             try {
                 postStreaming(url, body, contentType, headers, onCode = onCode, onLine = onLine,
-                    route = AiRoute.Proxy, request = request)
+                    readTimeoutMs = readTimeoutMs, route = AiRoute.Proxy, request = request)
                 return AiRequestResult(request.id, AiRoute.Direct, AiRoute.Proxy, true, "ok")
             } catch (e2: AiNetException) {
                 throw AiNetException(e2.kind,

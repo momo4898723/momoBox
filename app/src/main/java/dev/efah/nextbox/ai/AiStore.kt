@@ -15,7 +15,9 @@ import javax.crypto.spec.GCMParameterSpec
 
 @Serializable
 data class AiProfile(val id: Long, val name: String, val baseUrl: String, val model: String,
-                     val encKey: String = "") { // Keystore-encrypted, never plaintext
+                     val encKey: String = "", // Keystore-encrypted, never plaintext
+                     val timeoutSec: Int = 120, val routePreference: String = "auto",
+                     val configVersion: Long = 1, val lastModifiedBy: String = RepairOwner.USER) {
     fun maskedKey(ctx: Context): String {
         val k = AiStore.decrypt(ctx, encKey)
         return if (encKey.isNotBlank() && k.isBlank()) "已失效，请重新输入" else if (k.length <= 4) "••••" else "••••" + k.takeLast(4)
@@ -39,7 +41,10 @@ object AiStore {
     }
     fun upsert(ctx: Context, p: AiProfile, plainKey: String?): AiProfile {
         // blank key field = keep existing encrypted key (never overwrite with empty)
-        val stored = if (plainKey.isNullOrBlank()) p else p.copy(encKey = encrypt(ctx, plainKey.trim()))
+        val existing = profiles(ctx).firstOrNull { it.id == p.id }
+        val based = if (existing != null && p.configVersion <= existing.configVersion)
+            p.copy(configVersion = existing.configVersion + 1, lastModifiedBy = RepairOwner.USER) else p
+        val stored = if (plainKey.isNullOrBlank()) based else based.copy(encKey = encrypt(ctx, plainKey.trim()))
         val list = profiles(ctx).toMutableList()
         val i = list.indexOfFirst { it.id == stored.id }
         if (i >= 0) list[i] = stored else list += stored
@@ -92,3 +97,20 @@ val AiTemplates = listOf(
     Triple("DeepSeek", "https://api.deepseek.com/v1", "deepseek-chat"),
     Triple("自定义", "", ""),
 )
+
+/** B组事务落真实档案：RepairConfig <-> AiProfile，CAS 原子（synchronized+commit）。 */
+class AiProfileRepairStore(private val ctx: Context) : RepairConfigStore {
+    override fun load(profileId: Long): RepairConfig? =
+        AiStore.profiles(ctx).firstOrNull { it.id == profileId }?.let {
+            RepairConfig(it.id, it.model, it.timeoutSec, it.routePreference, it.configVersion, it.lastModifiedBy) }
+    @Synchronized override fun cas(expectedVersion: Long, next: RepairConfig): Boolean {
+        val list = AiStore.profiles(ctx).toMutableList()
+        val i = list.indexOfFirst { it.id == next.profileId }; if (i < 0) return false
+        val cur = list[i]
+        if (cur.configVersion != expectedVersion || next.configVersion <= expectedVersion) return false
+        list[i] = cur.copy(model = next.model, timeoutSec = next.timeoutSec,
+            routePreference = next.routePreference, configVersion = next.configVersion,
+            lastModifiedBy = next.lastModifiedBy) // encKey/baseUrl/name 原样保留
+        AiStore.save(ctx, list, AiStore.defaultId(ctx)); return true
+    }
+}
